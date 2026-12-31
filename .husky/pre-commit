@@ -1,2 +1,16 @@
 #!/usr/bin/env sh
+
+# Secret scan runs as its own hard gate, independent of lint-staged. This
+# repo's lint-staged is known to fail on its internal git-stash backup step
+# when a commit is fully staged (unrelated git/lint-staged environment bug)
+# — routing the secret check through it would silently skip the check
+# instead of blocking the commit, which defeats the point.
+echo "Scanning staged files for secrets..."
+git diff --cached --name-only --diff-filter=ACM -z | xargs -0 -r npx secretlint --
+if [ $? -ne 0 ]; then
+  echo ""
+  echo "Commit blocked: potential secret/credential detected in staged changes." >&2
+  exit 1
+fi
+
 npx lint-staged

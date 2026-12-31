@@ -2,15 +2,19 @@ import { Text, View, TouchableOpacity, ScrollView } from "react-native";
 import { Users, Search, Briefcase } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { Labels } from "@/app/constants/labels";
 import { PrimaryButton } from "@/common/PrimaryButton";
+import { useFireBaseStore } from "@/store/useFireBaseStore";
 
 type UserRole = "CUSTOMER" | "WORKER";
 
 export default function WelcomeScreen() {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<UserRole>("CUSTOMER");
+  const isLoggedIn = useFireBaseStore(
+    (state) => !!state.accessToken && !!state.user?.profileCompleted
+  );
 
   const handleGetStarted = async () => {
     if (selectedRole) {
@@ -23,9 +27,13 @@ export default function WelcomeScreen() {
 
   const handleGuestBrows = async () => {
     router.push({
-      pathname: "/(tabs)/discover",
+      pathname: "/(worker)/(tabs)/discover",
     });
   };
+
+  if (isLoggedIn) {
+    return <Redirect href="/(worker)/(tabs)/discover" />;
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-surface-background">
