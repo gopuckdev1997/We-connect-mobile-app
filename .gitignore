@@ -43,3 +43,14 @@ example
 # generated native folders
 /ios
 /android
+
+# IDE settings
+/.idea/
+
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log
+
+# Firebase config (download from the Firebase console)
+google-services.json
+GoogleService-Info.plist
