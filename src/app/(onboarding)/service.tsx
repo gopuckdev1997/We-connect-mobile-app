@@ -17,8 +17,8 @@ import {
   Paintbrush,
   Sparkles,
   Car,
-  HelpCircle
-} from 'lucide-react-native';
+  HelpCircle,
+} from "lucide-react-native";
 
 const ICON_MAP: Record<string, React.ComponentType<any>> = {
   "pipe-wrench": Wrench, // Maps to Plumber
@@ -28,8 +28,6 @@ const ICON_MAP: Record<string, React.ComponentType<any>> = {
   broom: Sparkles, // Maps to Cleaning & Housekeeping
   drizzle: Car, // Maps to Driver
 };
-
-
 
 export default function SetupSerive() {
   const router = useRouter();
@@ -54,36 +52,29 @@ export default function SetupSerive() {
   const [travelRadius, setTravelRadius] = useState(5);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [workerCategory, setWorkerCategory] = useState<[] | null>()
+  const [workerCategory, setWorkerCategory] = useState<any[]>([]);
 
   const isFormValid =
     selectedCategoryId !== null && pincode.length === 6 && travelRadius > 0;
-  
-  
+
   const listWorkersCategories = async () => {
     const response = await api.get(`/workers/categories`);
 
     let { category } = response;
     return category;
-
-
-
   };
 
-
   useEffect(() => {
-    listWorkersCategories().then((response)=>{
-      console.log(response);
-    setWorkerCategory(response?.length > 0 ? response : []);
-    }).catch((err)=>{
-      console.log(err);
-    }).finally(()=>{
-
-    })
-
-
-  },[])
-
+    listWorkersCategories()
+      .then((response) => {
+        console.log(response);
+        setWorkerCategory(response?.length > 0 ? response : []);
+      })
+      .catch((err) => {
+        console.log(err);
+      })
+      .finally(() => {});
+  }, []);
 
   const handleCompleteProfile = async () => {
     if (!isFormValid) return;
@@ -113,7 +104,10 @@ export default function SetupSerive() {
     console.log({ finalWorkerPayload });
 
     try {
-      const response: any = await api.post("/auth/onboard/worker", finalWorkerPayload);
+      const response: any = await api.post(
+        "/auth/onboard/worker",
+        finalWorkerPayload
+      );
       console.log({ response });
       // Worker is fully onboarded now — persist their worker id so the
       // dashboard can fetch `/workers/:id` on future app opens too.
@@ -134,7 +128,6 @@ export default function SetupSerive() {
       setIsSubmitting(false);
     }
   };
-
 
   return (
     <SafeAreaView className="flex-1 bg-surface-background" edges={["top"]}>

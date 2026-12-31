@@ -6,7 +6,8 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
-  TouchableOpacity, Alert,
+  TouchableOpacity,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenHeader } from "@/common/screenHeader";
@@ -26,58 +27,57 @@ export default function OtpVerifyScreen() {
 
   const [otp, setOtp] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
-  const [otlLength,setOtpLength] = useState(6);
+  const [otlLength, setOtpLength] = useState(6);
   const [timeLeft, setTimeLeft] = useState(59);
 
-  const {confirmSession,phoneNumber,saveSession} =useFireBaseStore()
-
+  const { confirmSession, phoneNumber, saveSession } = useFireBaseStore();
 
   const handleResendCode = () => {
     if (timeLeft > 0) return;
     setTimeLeft(59);
   };
 
-  const handleVerify = async() => {
+  const handleVerify = async () => {
     if (otp.length !== otlLength) return;
+    if (!confirmSession) {
+      // The pending Firebase confirmation is in memory only, so a reload loses it.
+      Alert.alert("Session expired", "Please request a new code.");
+      router.back();
+      return;
+    }
     setIsVerifying(true);
 
-    try{
+    try {
       // submit otp request to firebase sdk
 
       const userCredential = await confirmSession.confirm(otp);
 
       if (!userCredential) {
-        console.error("Verification Error:", error);
-        Alert.alert(
-          "Verification Failed",
-          "The 6-digit OTP code is incorrect or expired."
-        );
+        throw new Error("Firebase returned no user for this code");
       }
       const idToken = await userCredential.user.getIdToken();
       if (!idToken) {
         Alert.alert(`Something went wrong while fetching id Token`);
       }
 
-      console.log("Verification Token:", idToken);
-
       // backend Api calling to send Id token to backend
-     const response =  await api.post(`auth/firebase-login`,{idToken:idToken});
-
-      console.log({ response });
+      const response = await api.post(`auth/firebase-login`, {
+        idToken: idToken,
+      });
 
       const { accessToken, newUser, user, workerId } = response;
-      if(!accessToken){
+      if (!accessToken) {
         Alert.alert(`Access Token is invalid or not found`);
       }
 
-      await saveSession(accessToken,user,newUser,role,workerId)
+      await saveSession(accessToken, user, newUser, role, workerId);
 
-      if(role==="WORKER"){
-        if(newUser  || !user?.profileCompleted){
-          router.replace(`/(onboarding)/worker`)
+      if (role === "WORKER") {
+        if (newUser || !user?.profileCompleted) {
+          router.replace(`/(onboarding)/worker`);
         } else {
           // Returning, already-onboarded worker — straight to their dashboard.
-          router.replace(`/(worker)/(tabs)/discover`)
+          router.replace(`/(worker)/(tabs)/discover`);
         }
       }
 
@@ -87,15 +87,19 @@ export default function OtpVerifyScreen() {
           // router.replace(`/(onboarding)/worker`);
         } else {
           //redirect to worker profile
-          router.replace(`/(worker)/(tabs)/discover`)
+          router.replace(`/(worker)/(tabs)/discover`);
         }
       }
-
-    }catch(e){
-      console.log({
-        message:`An error has been occurred: ${e}`,
-      })
-    }finally{
+    } catch (e: any) {
+      console.log("Verification error:", e);
+      const isFirebaseError = String(e?.code ?? "").startsWith("auth/");
+      Alert.alert(
+        "Verification Failed",
+        isFirebaseError
+          ? "The 6-digit OTP code is incorrect or expired."
+          : "Could not log you in. Please try again."
+      );
+    } finally {
       setIsVerifying(false);
     }
   };

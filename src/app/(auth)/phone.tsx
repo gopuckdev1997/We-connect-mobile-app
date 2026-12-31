@@ -33,19 +33,18 @@ export default function PhoneScreen() {
   const [agreed, setAgreed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fireBaseStore = useFireBaseStore()
-
+  const fireBaseStore = useFireBaseStore();
 
   const [confirmSession, setConfirmSession] = useState(false);
 
   const isSubmitEnabled = phoneNumber.length >= 10 && agreed;
 
-  const handleSendCode = async() => {
+  const handleSendCode = async () => {
     if (!isSubmitEnabled) return;
     const sanitizedNumber = phoneNumber.trim().replace(/\D/g, "");
-    const formattedPhone = sanitizedNumber.startsWith("91")
-      ? `+${sanitizedNumber}`
-      : `+91${sanitizedNumber}`;
+    // The input allows 10 digits, so the country code is never typed. Indian
+    // numbers can themselves start with 91.
+    const formattedPhone = `+91${sanitizedNumber}`;
     setIsSubmitting(true);
     try {
       // send phone number to firebase sdk
@@ -67,7 +66,6 @@ export default function PhoneScreen() {
     } finally {
       setIsSubmitting(false);
     }
-
   };
 
   return (
@@ -87,7 +85,7 @@ export default function PhoneScreen() {
                   Enter your phone number
                 </Text>
                 <Text className="mt-3 font-sans-light leading-[22px] text-brand-500">
-                  We&#39;ll send you a 4-digit verification code to keep your
+                  We&#39;ll send you a 6-digit verification code to keep your
                   connection secure and spam-free.
                 </Text>
               </View>
